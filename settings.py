@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Settings for fake-useragent - PROBLEM VERSION with HTTP_TIMEOUT = 3."""
+"""Settings for fake-useragent.
+
+This module contains configuration settings for the fake-useragent library.
+"""
 
 from __future__ import absolute_import, unicode_literals
 
@@ -18,7 +21,7 @@ __all__ = [
 DB = os.path.join(
     tempfile.gettempdir(),
     'fake_useragent_{version}.json'.format(
-        version='0.1.4',  # Problem version
+        version='0.1.4',
     ),
 )
 
@@ -31,10 +34,11 @@ REPLACEMENTS = {
     '_': '',
 }
 
-# PROBLEM: HTTP_TIMEOUT is set to 3 seconds
-# This causes "Error occurred during formatting data. Trying to use fallback server"
-# on slower hardware or network connections
-HTTP_TIMEOUT = 3  # WARNING PROBLEM: Too short, causes frequent timeouts!
+# HTTP_TIMEOUT: Default timeout for HTTP requests in seconds.
+# Increased from 3 to 5 seconds to reduce timeout errors on slower
+# hardware or unstable network connections.
+# Users can also specify a custom timeout when creating UserAgent instance.
+HTTP_TIMEOUT = 5
 
 HTTP_RETRIES = 2
 
