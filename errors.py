@@ -8,7 +8,7 @@ class FakeUserAgentError(Exception):
     """Base exception for fake-useragent.
     
     This error is raised when:
-    - HTTP request times out (common when HTTP_TIMEOUT=3)
+    - HTTP request times out
     - External data source is unavailable
     - Cache server is unreachable
     - Data parsing fails
