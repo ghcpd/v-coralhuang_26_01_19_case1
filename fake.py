@@ -30,6 +30,7 @@ class UserAgent(object):
         browsers=['chrome', 'edge', 'internet explorer', 'firefox', 'safari', 'opera'],
         verify_ssl=True,
         safe_attrs=tuple(),
+        timeout=None,
     ):
         """Initialize UserAgent.
         
@@ -49,9 +50,10 @@ class UserAgent(object):
         self.browsers = browsers
         self.verify_ssl = verify_ssl
         self.safe_attrs = safe_attrs
+        self.timeout = settings.HTTP_TIMEOUT if timeout is None else timeout
         
         self.data_browsers = None
-        self.load.lock = threading.Lock()
+        self._load_lock = threading.Lock()
         
         # Load data on initialization
         # WARNING PROBLEM: This will often fail with HTTP_TIMEOUT=3!
@@ -76,7 +78,7 @@ class UserAgent(object):
         User sees: "Error occurred during formatting data. Trying to use fallback server"
         """
         try:
-            with self.load.lock:
+            with self._load_lock:
                 if self.cache:
                     # Try to use cached data first, but if cache doesn't exist
                     # it will fetch from external source with HTTP_TIMEOUT=3
@@ -86,6 +88,7 @@ class UserAgent(object):
                         self.browsers,
                         use_cache_server=self.use_cache_server,
                         verify_ssl=self.verify_ssl,
+                        timeout=self.timeout,
                     )
                 else:
                     # Always fetch from external source
@@ -94,6 +97,7 @@ class UserAgent(object):
                         self.browsers,
                         use_cache_server=self.use_cache_server,
                         verify_ssl=self.verify_ssl,
+                        timeout=self.timeout,
                     )
         except FakeUserAgentError:
             if self.fallback is None:
