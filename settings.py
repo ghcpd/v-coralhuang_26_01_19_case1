@@ -31,10 +31,11 @@ REPLACEMENTS = {
     '_': '',
 }
 
-# PROBLEM: HTTP_TIMEOUT is set to 3 seconds
-# This causes "Error occurred during formatting data. Trying to use fallback server"
-# on slower hardware or network connections
-HTTP_TIMEOUT = 3  # WARNING PROBLEM: Too short, causes frequent timeouts!
+# FIXED: HTTP_TIMEOUT increased from 3 to 5 seconds
+# This reduces timeout errors on slower hardware and network connections
+# User feedback: "Hardcoding settings.HTTP_TIMEOUT to large value like 10 makes it go away"
+# Solution: Increased default to 5, and added ability to customize via UserAgent(timeout=X)
+HTTP_TIMEOUT = 5  # FIXED: Increased from 3 to 5 seconds
 
 HTTP_RETRIES = 2
 

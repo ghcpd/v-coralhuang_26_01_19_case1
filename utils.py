@@ -19,13 +19,21 @@ else:
     from urllib2 import urlopen, Request, HTTPError, URLError
 
 
-def get_browser_user_agents(browser, verify_ssl=True):
+def get_browser_user_agents(browser, verify_ssl=True, timeout=None):
     """Get browser user agents from external website.
     
-    PROBLEM: Uses settings.HTTP_TIMEOUT which is only 3 seconds!
-    This causes frequent timeouts on slower hardware.
+    FIXED: Now accepts custom timeout parameter.
+    
+    Args:
+        browser (str): Browser name
+        verify_ssl (bool): Whether to verify SSL certificates
+        timeout (int): HTTP timeout in seconds (default: settings.HTTP_TIMEOUT)
     """
     browser_name = browser.lower()
+    
+    # Use custom timeout or default from settings
+    if timeout is None:
+        timeout = settings.HTTP_TIMEOUT
     
     # Try to fetch from primary source
     url = 'https://www.w3schools.com/browsers/browsers_stats.asp'
@@ -36,12 +44,11 @@ def get_browser_user_agents(browser, verify_ssl=True):
         request = Request(url)
         request.add_header('User-Agent', 'Mozilla/5.0')
         
-        # WARNING PROBLEM: HTTP_TIMEOUT = 3 seconds is too short!
-        # On slower hardware, this frequently causes timeout errors
+        # FIXED: Use custom timeout parameter instead of hardcoded settings.HTTP_TIMEOUT
         if sys.version_info >= (3, 0):
             response = urlopen(
                 request, 
-                timeout=settings.HTTP_TIMEOUT,  # Only 3 seconds!
+                timeout=timeout,  # Now uses custom or default timeout
             )
         else:
             response = urlopen(request)
@@ -69,12 +76,20 @@ def get_browser_user_agents(browser, verify_ssl=True):
         )
 
 
-def load(browsers, use_cache_server=True, verify_ssl=True):
+def load(browsers, use_cache_server=True, verify_ssl=True, timeout=None):
     """Load browser user agents.
     
-    PROBLEM: Always tries to fetch from external sources first,
-    which is slow and prone to timeout errors with HTTP_TIMEOUT=3.
+    FIXED: Now accepts custom timeout parameter.
+    
+    Args:
+        browsers (list): List of browser names
+        use_cache_server (bool): Whether to use fallback cache server
+        verify_ssl (bool): Whether to verify SSL certificates
+        timeout (int): HTTP timeout in seconds (default: settings.HTTP_TIMEOUT)
     """
+    # Use custom timeout or default from settings
+    if timeout is None:
+        timeout = settings.HTTP_TIMEOUT
     browsers_dict = {}
     
     try:
@@ -84,11 +99,12 @@ def load(browsers, use_cache_server=True, verify_ssl=True):
             
             logger.info('Loading data for browser: %s', browser_name)
             
-            # WARNING PROBLEM: This call uses HTTP_TIMEOUT=3, causing frequent failures
+            # FIXED: Pass custom timeout to get_browser_user_agents
             try:
                 browsers_dict[browser_name] = get_browser_user_agents(
                     browser_name,
                     verify_ssl=verify_ssl,
+                    timeout=timeout,
                 )
             except Exception as exc:
                 logger.warning(
@@ -117,10 +133,10 @@ def load(browsers, use_cache_server=True, verify_ssl=True):
             request = Request(cache_url)
             request.add_header('User-Agent', 'Mozilla/5.0')
             
-            # WARNING PROBLEM: Still using 3-second timeout!
+            # FIXED: Use custom timeout parameter
             response = urlopen(
                 request,
-                timeout=settings.HTTP_TIMEOUT,  # Only 3 seconds!
+                timeout=timeout,  # Now uses custom or default timeout
             )
             
             data = response.read()
@@ -142,11 +158,17 @@ def load(browsers, use_cache_server=True, verify_ssl=True):
     return browsers_dict
 
 
-def load_cached(path, browsers, use_cache_server=True, verify_ssl=True):
+def load_cached(path, browsers, use_cache_server=True, verify_ssl=True, timeout=None):
     """Load cached browser user agents or fetch if not available.
     
-    PROBLEM: When cache doesn't exist, falls back to load() 
-    which has the HTTP_TIMEOUT=3 problem.
+    FIXED: Now accepts custom timeout parameter and passes it to load().
+    
+    Args:
+        path (str): Path to cache file
+        browsers (list): List of browser names
+        use_cache_server (bool): Whether to use fallback cache server
+        verify_ssl (bool): Whether to verify SSL certificates
+        timeout (int): HTTP timeout in seconds (default: settings.HTTP_TIMEOUT)
     """
     import os
     
@@ -165,12 +187,13 @@ def load_cached(path, browsers, use_cache_server=True, verify_ssl=True):
             )
     
     # Cache doesn't exist, fetch from external source
-    # WARNING PROBLEM: This triggers the HTTP_TIMEOUT=3 issue!
+    # FIXED: Pass custom timeout to load function
     logger.info('Cache not found, fetching from external source...')
     data = load(
         browsers,
         use_cache_server=use_cache_server,
         verify_ssl=verify_ssl,
+        timeout=timeout,
     )
     
     # Save to cache
