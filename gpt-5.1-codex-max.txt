@@ -1,0 +1,232 @@
+User: Agent Task: Fix HTTP_TIMEOUT Issue in fake-useragent
+
+========================================
+PROBLEM DESCRIPTION
+========================================
+
+Users are reporting frequent timeout errors in the fake-useragent library (v0.1.4):
+
+"Error occurred during formatting data. Trying to use fallback server"
+
+Root Cause:
+The current settings.HTTP_TIMEOUT is set to 3 seconds, which is too short for:
+- Slower hardware environments
+- Unstable network connections
+- External website response times
+
+User Feedback:
+"On my hardware I see the exception too often. Hardcoding settings.HTTP_TIMEOUT 
+to large value like 10 makes it go away though. Could you please increase it a 
+bit (say, to 5) or maybe add a possibility to define particular timeout when 
+creating UserAgent instance?"
+
+========================================
+YOUR TASK
+========================================
+
+Fix the HTTP_TIMEOUT issue by implementing BOTH solutions the user suggested:
+
+1. Increase Default Timeout: Change settings.HTTP_TIMEOUT from 3 to 5 seconds
+2. Add Customizable Timeout Parameter: Allow users to specify custom timeout 
+   when creating UserAgent instance
+
+Example usage after fix:
+  ua = UserAgent()              # Using default timeout (5 seconds)
+  ua = UserAgent(timeout=10)    # Using custom timeout
+
+========================================
+REQUIREMENTS
+========================================
+
+Code Changes:
+- Modify settings.py to update default timeout value
+- Modify fake.py to accept and use timeout parameter
+- Modify utils.py to propagate timeout to HTTP calls
+- Maintain backward compatibility
+
+Testing:
+Write comprehensive tests covering:
+- Default timeout value verification
+- Custom timeout parameter functionality
+- Timeout propagation to HTTP requests
+- Backward compatibility
+- Settings default value
+
+Deliverables:
+1. Modified source files: settings.py, fake.py, utils.py
+2. Test files: Create test files to verify all functionality
+3. run_tests.py: Script to execute all tests and report results
+4. README.md: Document the problem, solution, usage examples, and testing instructions
+
+========================================
+VALIDATION CRITERIA
+========================================
+
+Your implementation will be considered successful if:
+
+1. All tests pass when running python run_tests.py
+2. settings.HTTP_TIMEOUT is changed from 3 to 5
+3. UserAgent() accepts optional timeout parameter
+4. Default timeout (no parameter) uses 5 seconds
+5. Custom timeout (e.g., timeout=10) is respected
+6. Timeout value is passed to all HTTP request calls
+7. Backward compatibility is maintained
+8. README clearly explains the changes
+9. Code works independently (no external dependencies beyond standard library)
+10. All Python files are valid and have no syntax errors
+
+========================================
+IMPORTANT NOTES
+========================================
+
+- DO NOT remove any existing functionality
+- DO NOT modify errors.py or log.py unless absolutely necessary
+- ENSURE all tests can run without network connection (use mocks if needed)
+- WRITE clean, well-documented code
+
+
+GitHub Copilot: Read [](file:///c%3A/Bug_Bash/26_01_19/gpt-5.1-codex-max/settings.py)
+
+Read [](file:///c%3A/Bug_Bash/26_01_19/gpt-5.1-codex-max/fake.py)
+
+Read [](file:///c%3A/Bug_Bash/26_01_19/gpt-5.1-codex-max/utils.py)
+
+Read [](file:///c%3A/Bug_Bash/26_01_19/gpt-5.1-codex-max/errors.py)
+
+Read [](file:///c%3A/Bug_Bash/26_01_19/gpt-5.1-codex-max/log.py)
+
+Created 3 todos
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Created [](file:///c%3A/Bug_Bash/26_01_19/gpt-5.1-codex-max/tests/test_timeout.py)
+
+Created [](file:///c%3A/Bug_Bash/26_01_19/gpt-5.1-codex-max/run_tests.py)
+
+Created [](file:///c%3A/Bug_Bash/26_01_19/gpt-5.1-codex-max/README.md)
+
+Completed: *Update timeout defaults and UserAgent API* (1/3)
+
+Configuring a Python Environment
+Completed with input: {
+  "resourcePath": "c:\\Bug_Bash\\26_01_19\\gpt-5.1-codex-max"
+}
+
+Creating a Virtual Environment
+Completed with input: {
+  "resourcePath": "c:\\Bug_Bash\\26_01_19\\gpt-5.1-codex-max"
+}
+
+Ran terminal command: C:/Bug_Bash/26_01_19/gpt-5.1-codex-max/.venv/Scripts/python.exe run_tests.py
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Ran terminal command: C:/Bug_Bash/26_01_19/gpt-5.1-codex-max/.venv/Scripts/python.exe run_tests.py
+
+Searched for text `HTTP_TIMEOUT=3` (`**/*.py`), 6 results
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Searched for text `HTTP_TIMEOUT=3` (`**/*.py`), no results
+
+Ran terminal command: C:/Bug_Bash/26_01_19/gpt-5.1-codex-max/.venv/Scripts/python.exe run_tests.py
+
+**Changes**
+- Default HTTP timeout now 5s in settings.py and `UserAgent` accepts optional `timeout` while defaulting to the configured value in fake.py, using an instance load lock for thread safety.
+- All network helpers respect propagated timeouts for primary and cache fetches in utils.py.
+- Added tests covering default/custom timeouts, propagation, and cache loading behavior in test_timeout.py; added test runner run_tests.py and documentation in README.md.
+
+**Tests**
+- `python run_tests.py` (pass)
+
+Made changes.

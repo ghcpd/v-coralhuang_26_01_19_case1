@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Settings for fake-useragent - PROBLEM VERSION with HTTP_TIMEOUT = 3."""
+"""Settings for fake-useragent."""
 
 from __future__ import absolute_import, unicode_literals
 
@@ -18,7 +18,7 @@ __all__ = [
 DB = os.path.join(
     tempfile.gettempdir(),
     'fake_useragent_{version}.json'.format(
-        version='0.1.4',  # Problem version
+        version='0.1.4',
     ),
 )
 
@@ -31,10 +31,9 @@ REPLACEMENTS = {
     '_': '',
 }
 
-# PROBLEM: HTTP_TIMEOUT is set to 3 seconds
-# This causes "Error occurred during formatting data. Trying to use fallback server"
-# on slower hardware or network connections
-HTTP_TIMEOUT = 3  # WARNING PROBLEM: Too short, causes frequent timeouts!
+# Default HTTP timeout (seconds)
+# Increased to reduce timeouts on slower hardware or unstable networks
+HTTP_TIMEOUT = 5
 
 HTTP_RETRIES = 2
 
