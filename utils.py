@@ -19,13 +19,14 @@ else:
     from urllib2 import urlopen, Request, HTTPError, URLError
 
 
-def get_browser_user_agents(browser, verify_ssl=True):
+def get_browser_user_agents(browser, verify_ssl=True, timeout=None):
     """Get browser user agents from external website.
     
-    PROBLEM: Uses settings.HTTP_TIMEOUT which is only 3 seconds!
-    This causes frequent timeouts on slower hardware.
+    Uses a configurable timeout. If ``timeout`` is None, falls back to
+    ``settings.HTTP_TIMEOUT`` (default 5 seconds).
     """
     browser_name = browser.lower()
+    effective_timeout = settings.HTTP_TIMEOUT if timeout is None else timeout
     
     # Try to fetch from primary source
     url = 'https://www.w3schools.com/browsers/browsers_stats.asp'
@@ -36,15 +37,8 @@ def get_browser_user_agents(browser, verify_ssl=True):
         request = Request(url)
         request.add_header('User-Agent', 'Mozilla/5.0')
         
-        # WARNING PROBLEM: HTTP_TIMEOUT = 3 seconds is too short!
-        # On slower hardware, this frequently causes timeout errors
-        if sys.version_info >= (3, 0):
-            response = urlopen(
-                request, 
-                timeout=settings.HTTP_TIMEOUT,  # Only 3 seconds!
-            )
-        else:
-            response = urlopen(request)
+        # Use the effective timeout for both Python 2 and 3
+        response = urlopen(request, timeout=effective_timeout)
         
         html = response.read()
         
@@ -59,7 +53,6 @@ def get_browser_user_agents(browser, verify_ssl=True):
         return user_agents
         
     except Exception as exc:
-        # WARNING: This error occurs frequently when HTTP_TIMEOUT is too short!
         logger.error(
             'Error occurred during formatting data. Trying to use fallback server',
             exc_info=exc
@@ -69,13 +62,14 @@ def get_browser_user_agents(browser, verify_ssl=True):
         )
 
 
-def load(browsers, use_cache_server=True, verify_ssl=True):
+def load(browsers, use_cache_server=True, verify_ssl=True, timeout=None):
     """Load browser user agents.
     
-    PROBLEM: Always tries to fetch from external sources first,
-    which is slow and prone to timeout errors with HTTP_TIMEOUT=3.
+    Respects a configurable timeout. If ``timeout`` is None, falls back to
+    ``settings.HTTP_TIMEOUT`` (default 5 seconds).
     """
     browsers_dict = {}
+    effective_timeout = settings.HTTP_TIMEOUT if timeout is None else timeout
     
     try:
         # Try to fetch from external website
@@ -84,11 +78,11 @@ def load(browsers, use_cache_server=True, verify_ssl=True):
             
             logger.info('Loading data for browser: %s', browser_name)
             
-            # WARNING PROBLEM: This call uses HTTP_TIMEOUT=3, causing frequent failures
             try:
                 browsers_dict[browser_name] = get_browser_user_agents(
                     browser_name,
                     verify_ssl=verify_ssl,
+                    timeout=effective_timeout,
                 )
             except Exception as exc:
                 logger.warning(
@@ -109,18 +103,16 @@ def load(browsers, use_cache_server=True, verify_ssl=True):
             exc_info=exc,
         )
         
-        # Try to use fallback cache server
-        # (also with HTTP_TIMEOUT=3 problem!)
+        # Try to use fallback cache server with the same effective timeout
         try:
             cache_url = 'https://fake-useragent.herokuapp.com/browsers/0.1.11'
             
             request = Request(cache_url)
             request.add_header('User-Agent', 'Mozilla/5.0')
             
-            # WARNING PROBLEM: Still using 3-second timeout!
             response = urlopen(
                 request,
-                timeout=settings.HTTP_TIMEOUT,  # Only 3 seconds!
+                timeout=effective_timeout,
             )
             
             data = response.read()
@@ -142,11 +134,11 @@ def load(browsers, use_cache_server=True, verify_ssl=True):
     return browsers_dict
 
 
-def load_cached(path, browsers, use_cache_server=True, verify_ssl=True):
+def load_cached(path, browsers, use_cache_server=True, verify_ssl=True, timeout=None):
     """Load cached browser user agents or fetch if not available.
     
-    PROBLEM: When cache doesn't exist, falls back to load() 
-    which has the HTTP_TIMEOUT=3 problem.
+    Respects a configurable timeout passed through to ``load`` and ultimately
+    to all HTTP requests. If ``timeout`` is None, defaults to ``settings.HTTP_TIMEOUT``.
     """
     import os
     
@@ -165,12 +157,12 @@ def load_cached(path, browsers, use_cache_server=True, verify_ssl=True):
             )
     
     # Cache doesn't exist, fetch from external source
-    # WARNING PROBLEM: This triggers the HTTP_TIMEOUT=3 issue!
     logger.info('Cache not found, fetching from external source...')
     data = load(
         browsers,
         use_cache_server=use_cache_server,
         verify_ssl=verify_ssl,
+        timeout=timeout,
     )
     
     # Save to cache
