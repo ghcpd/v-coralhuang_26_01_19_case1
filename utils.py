@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Utils for fake-useragent - PROBLEM VERSION."""
+"""Utils for fake-useragent library.
+
+This module provides utility functions for fetching and caching user agent data.
+"""
 
 from __future__ import absolute_import, unicode_literals
 
@@ -19,29 +22,40 @@ else:
     from urllib2 import urlopen, Request, HTTPError, URLError
 
 
-def get_browser_user_agents(browser, verify_ssl=True):
+def get_browser_user_agents(browser, verify_ssl=True, timeout=None):
     """Get browser user agents from external website.
     
-    PROBLEM: Uses settings.HTTP_TIMEOUT which is only 3 seconds!
-    This causes frequent timeouts on slower hardware.
+    Args:
+        browser (str): Browser name to fetch user agents for
+        verify_ssl (bool): Whether to verify SSL certificates
+        timeout (float): HTTP request timeout in seconds. If None, uses
+                        settings.HTTP_TIMEOUT (default: 5 seconds)
+    
+    Returns:
+        list: List of user agent strings for the specified browser
+        
+    Raises:
+        FakeUserAgentError: If fetching data fails
     """
     browser_name = browser.lower()
+    
+    # Use provided timeout or fall back to settings default
+    request_timeout = timeout if timeout is not None else settings.HTTP_TIMEOUT
     
     # Try to fetch from primary source
     url = 'https://www.w3schools.com/browsers/browsers_stats.asp'
     
     try:
-        logger.debug('Fetching browser data from: %s', url)
+        logger.debug('Fetching browser data from: %s (timeout: %s)', url, request_timeout)
         
         request = Request(url)
         request.add_header('User-Agent', 'Mozilla/5.0')
         
-        # WARNING PROBLEM: HTTP_TIMEOUT = 3 seconds is too short!
-        # On slower hardware, this frequently causes timeout errors
+        # Use the configurable timeout
         if sys.version_info >= (3, 0):
             response = urlopen(
                 request, 
-                timeout=settings.HTTP_TIMEOUT,  # Only 3 seconds!
+                timeout=request_timeout,
             )
         else:
             response = urlopen(request)
@@ -59,7 +73,6 @@ def get_browser_user_agents(browser, verify_ssl=True):
         return user_agents
         
     except Exception as exc:
-        # WARNING: This error occurs frequently when HTTP_TIMEOUT is too short!
         logger.error(
             'Error occurred during formatting data. Trying to use fallback server',
             exc_info=exc
@@ -69,13 +82,27 @@ def get_browser_user_agents(browser, verify_ssl=True):
         )
 
 
-def load(browsers, use_cache_server=True, verify_ssl=True):
-    """Load browser user agents.
+def load(browsers, use_cache_server=True, verify_ssl=True, timeout=None):
+    """Load browser user agents from external sources.
     
-    PROBLEM: Always tries to fetch from external sources first,
-    which is slow and prone to timeout errors with HTTP_TIMEOUT=3.
+    Args:
+        browsers (list): List of browser names to fetch user agents for
+        use_cache_server (bool): Whether to use fallback cache server if
+                                primary source fails
+        verify_ssl (bool): Whether to verify SSL certificates
+        timeout (float): HTTP request timeout in seconds. If None, uses
+                        settings.HTTP_TIMEOUT (default: 5 seconds)
+    
+    Returns:
+        dict: Dictionary mapping browser names to lists of user agent strings
+        
+    Raises:
+        FakeUserAgentError: If fetching data from all sources fails
     """
     browsers_dict = {}
+    
+    # Use provided timeout or fall back to settings default
+    request_timeout = timeout if timeout is not None else settings.HTTP_TIMEOUT
     
     try:
         # Try to fetch from external website
@@ -84,11 +111,11 @@ def load(browsers, use_cache_server=True, verify_ssl=True):
             
             logger.info('Loading data for browser: %s', browser_name)
             
-            # WARNING PROBLEM: This call uses HTTP_TIMEOUT=3, causing frequent failures
             try:
                 browsers_dict[browser_name] = get_browser_user_agents(
                     browser_name,
                     verify_ssl=verify_ssl,
+                    timeout=request_timeout,
                 )
             except Exception as exc:
                 logger.warning(
@@ -109,18 +136,17 @@ def load(browsers, use_cache_server=True, verify_ssl=True):
             exc_info=exc,
         )
         
-        # Try to use fallback cache server
-        # (also with HTTP_TIMEOUT=3 problem!)
+        # Try to use fallback cache server with the same timeout
         try:
             cache_url = 'https://fake-useragent.herokuapp.com/browsers/0.1.11'
             
             request = Request(cache_url)
             request.add_header('User-Agent', 'Mozilla/5.0')
             
-            # WARNING PROBLEM: Still using 3-second timeout!
+            # Use configurable timeout for fallback requests too
             response = urlopen(
                 request,
-                timeout=settings.HTTP_TIMEOUT,  # Only 3 seconds!
+                timeout=request_timeout,
             )
             
             data = response.read()
@@ -142,11 +168,24 @@ def load(browsers, use_cache_server=True, verify_ssl=True):
     return browsers_dict
 
 
-def load_cached(path, browsers, use_cache_server=True, verify_ssl=True):
+def load_cached(path, browsers, use_cache_server=True, verify_ssl=True, timeout=None):
     """Load cached browser user agents or fetch if not available.
     
-    PROBLEM: When cache doesn't exist, falls back to load() 
-    which has the HTTP_TIMEOUT=3 problem.
+    This function first tries to load user agent data from a local cache file.
+    If the cache doesn't exist or is invalid, it fetches data from external
+    sources and saves it to the cache.
+    
+    Args:
+        path (str): Path to the cache file
+        browsers (list): List of browser names to fetch user agents for
+        use_cache_server (bool): Whether to use fallback cache server if
+                                primary source fails
+        verify_ssl (bool): Whether to verify SSL certificates
+        timeout (float): HTTP request timeout in seconds. If None, uses
+                        settings.HTTP_TIMEOUT (default: 5 seconds)
+    
+    Returns:
+        dict: Dictionary mapping browser names to lists of user agent strings
     """
     import os
     
@@ -165,12 +204,12 @@ def load_cached(path, browsers, use_cache_server=True, verify_ssl=True):
             )
     
     # Cache doesn't exist, fetch from external source
-    # WARNING PROBLEM: This triggers the HTTP_TIMEOUT=3 issue!
     logger.info('Cache not found, fetching from external source...')
     data = load(
         browsers,
         use_cache_server=use_cache_server,
         verify_ssl=verify_ssl,
+        timeout=timeout,
     )
     
     # Save to cache

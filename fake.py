@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Main UserAgent class - PROBLEM VERSION with HTTP_TIMEOUT=3."""
+"""Main UserAgent class for fake-useragent library.
+
+This module provides the UserAgent class that generates random user agent strings.
+"""
 
 from __future__ import absolute_import, unicode_literals
 
@@ -15,10 +18,24 @@ from utils import load, load_cached
 class UserAgent(object):
     """UserAgent class that provides random user agent strings.
     
-    PROBLEM VERSION: Uses HTTP_TIMEOUT=3 which causes frequent errors:
-    "Error occurred during formatting data. Trying to use fallback server"
+    This class fetches user agent data from external sources and provides
+    methods to get random user agent strings for different browsers.
     
-    User reported that hardcoding HTTP_TIMEOUT to 10 fixes the issue.
+    Args:
+        cache (bool): Whether to use cache file. Default: True
+        use_cache_server (bool): Whether to use fallback cache server. Default: True
+        path (str): Path to cache file. Default: settings.DB
+        fallback (str): Fallback user agent string. Default: None
+        browsers (list): List of browsers to fetch. Default: common browsers
+        verify_ssl (bool): Whether to verify SSL certificates. Default: True
+        safe_attrs (tuple): Attributes to protect from __getattr__. Default: ()
+        timeout (float): HTTP request timeout in seconds. Default: settings.HTTP_TIMEOUT (5)
+    
+    Example:
+        >>> ua = UserAgent()  # Uses default timeout (5 seconds)
+        >>> ua = UserAgent(timeout=10)  # Uses custom timeout (10 seconds)
+        >>> print(ua.chrome)  # Get random Chrome user agent
+        >>> print(ua.random)  # Get random user agent from any browser
     """
     
     def __init__(
@@ -30,6 +47,7 @@ class UserAgent(object):
         browsers=['chrome', 'edge', 'internet explorer', 'firefox', 'safari', 'opera'],
         verify_ssl=True,
         safe_attrs=tuple(),
+        timeout=None,
     ):
         """Initialize UserAgent.
         
@@ -41,6 +59,8 @@ class UserAgent(object):
             browsers (list): List of browsers to fetch
             verify_ssl (bool): Whether to verify SSL certificates
             safe_attrs (tuple): Attributes to protect from __getattr__
+            timeout (float): HTTP request timeout in seconds. If None, uses
+                           settings.HTTP_TIMEOUT (default: 5 seconds)
         """
         self.cache = cache
         self.use_cache_server = use_cache_server
@@ -50,11 +70,13 @@ class UserAgent(object):
         self.verify_ssl = verify_ssl
         self.safe_attrs = safe_attrs
         
+        # Use custom timeout if provided, otherwise use default from settings
+        self.timeout = timeout if timeout is not None else settings.HTTP_TIMEOUT
+        
         self.data_browsers = None
-        self.load.lock = threading.Lock()
+        self._load_lock = threading.Lock()
         
         # Load data on initialization
-        # WARNING PROBLEM: This will often fail with HTTP_TIMEOUT=3!
         try:
             self.load()
         except Exception as exc:
@@ -68,32 +90,29 @@ class UserAgent(object):
     def load(self):
         """Load user agent data from external sources or cache.
         
-        PROBLEM: This method frequently fails because:
-        1. HTTP_TIMEOUT is only 3 seconds
-        2. Always tries external sources first (slow)
-        3. On slower hardware, timeouts occur frequently
-        
-        User sees: "Error occurred during formatting data. Trying to use fallback server"
+        This method loads user agent data either from a local cache file
+        or from external sources if cache is not available or disabled.
+        The timeout parameter specified during UserAgent initialization
+        is used for all HTTP requests.
         """
         try:
-            with self.load.lock:
+            with self._load_lock:
                 if self.cache:
-                    # Try to use cached data first, but if cache doesn't exist
-                    # it will fetch from external source with HTTP_TIMEOUT=3
-                    # WARNING PROBLEM: HTTP_TIMEOUT=3 causes frequent failures here!
+                    # Try to use cached data first, fetch if cache doesn't exist
                     self.data_browsers = load_cached(
                         self.path,
                         self.browsers,
                         use_cache_server=self.use_cache_server,
                         verify_ssl=self.verify_ssl,
+                        timeout=self.timeout,
                     )
                 else:
                     # Always fetch from external source
-                    # WARNING PROBLEM: HTTP_TIMEOUT=3 causes frequent failures here!
                     self.data_browsers = load(
                         self.browsers,
                         use_cache_server=self.use_cache_server,
                         verify_ssl=self.verify_ssl,
+                        timeout=self.timeout,
                     )
         except FakeUserAgentError:
             if self.fallback is None:
